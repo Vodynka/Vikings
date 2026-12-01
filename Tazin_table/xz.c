@@ -4,43 +4,40 @@
 #include <windows.h>
 
 #define SIZE 10
-#define TOTAL_SHIP_CELLS 20 /* Всего палуб во флоте (4 + 3*2 + 2*3 + 1*4 = 20) */
+#define TOTAL_SHIP_CELLS 20
 
-const char *COLS_UPPER[SIZE] = {"А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "И"};
-const char *COLS_LOWER[SIZE] = {"а", "б", "в", "г", "д", "е", "ё", "ж", "з", "и"};
+static const char *COLS_UPPER[SIZE] = {"А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "И"};
+static const char *COLS_LOWER[SIZE] = {"а", "б", "в", "г", "д", "е", "ё", "ж", "з", "и"};
 
 typedef struct {
     int length;
-    int row;          /* 0..9 (соответствует строкам 1..10) */
-    int col;          /* 0..9 (соответствует столбцам А..И) */
-    int isHorizontal; /* 1 - горизонтально, 0 - вертикально */
+    int row;
+    int col;
+    int isHorizontal;
     int hits;
 } Ship;
 
-int getColIndex(const char *str) {
-    int j;
-    for (j = 0; j < SIZE; j++) {
-        if (strcmp(str, COLS_UPPER[j ]) == 0 || strcmp(str, COLS_LOWER[j ]) == 0) {
+static int getColIndex(const char *str) {
+    for (int j = 0; j < SIZE; j++) {
+        if (strcmp(str, COLS_UPPER[j]) == 0 || strcmp(str, COLS_LOWER[j]) == 0) {
             return j;
         }
     }
     return -1;
 }
 
-void initBoard(char board[SIZE][SIZE], char fillChar) {
-    int i, j;
-    for (i = 0; i < SIZE; i++) {
-        for (j = 0; j < SIZE; j++) {
+static void initBoard(char board[SIZE][SIZE], char fillChar) {
+    for (int i = 0; i < SIZE; i++) {
+        for (int j = 0; j < SIZE; j++) {
             board[i][j] = fillChar;
         }
     }
 }
 
-void placeShips(char board[SIZE][SIZE], Ship ships[], int shipCount) {
-    int s, k;
-    for (s = 0; s < shipCount; s++) {
+static void placeShips(char board[SIZE][SIZE], Ship *ships, int shipCount) {
+    for (int s = 0; s < shipCount; s++) {
         ships[s].hits = 0;
-        for (k = 0; k < ships[s].length; k++) {
+        for (int k = 0; k < ships[s].length; k++) {
             int r = ships[s].row;
             int c = ships[s].col;
             if (ships[s].isHorizontal) {
@@ -56,42 +53,46 @@ void placeShips(char board[SIZE][SIZE], Ship ships[], int shipCount) {
     }
 }
 
-void printBoard(const char board[SIZE][SIZE], const char *title) {
-    int i, j;
-    printf("\n=== %s ===\n", title);
+static void printBoard(const char board[SIZE][SIZE], const char *title) {
+    printf("\n%s\n", title);
     printf("    ");
-    for (j = 0; j < SIZE; j++) {
-        printf("%s ", COLS_UPPER[j]);
+    for (int j = 0; j < SIZE; j++) {
+        printf(" %s ", COLS_UPPER[j]);
     }
-    printf("\n");
-    printf("   ");
-    for (j = 0; j < SIZE * 3; j++) {
+    printf("\n   +");
+    for (int j = 0; j < SIZE * 3; j++) {
         printf("-");
     }
-    printf("\n");
+    printf("+\n");
 
-    for (i = 0; i < SIZE; i++) {
-        int in = i + 1;
-        if (in < 10) {
-            printf(" %d |", in);
+    for (int i = 0; i < SIZE; i++) {
+        int rowNum = i + 1;
+        if (rowNum == 10) {
+            printf("%d |", rowNum);
         } else {
-            printf("%d |", in);
+            printf(" %d |", rowNum);
         }
-        for (j = 0; j < SIZE; j++) {
-            printf("%c ", board[i][j]);
+        for (int j = 0; j < SIZE; j++) {
+            printf(" %c ", board[i][j]);
         }
-        printf("\n");
+        printf("|\n");
     }
+
+    printf("   +");
+    for (int j = 0; j < SIZE * 3; j++) {
+        printf("-");
+    }
+    printf("+\n");
 }
 
-/* Автоматическая проверка выстрела (используется, когда 2-й игрок стреляет по 1-му) */
-int processShot(int r, int c, char targetFleet[SIZE][SIZE], char shooterTracking[SIZE][SIZE], Ship targetShips[], int shipCount) {
+static int processShot(int r, int c,
+                       char targetFleet[SIZE][SIZE],
+                       Ship *targetShips, int shipCount) {
     if (targetFleet[r][c] == '#') {
-        int s, k;
         targetFleet[r][c] = 'X';
-        shooterTracking[r][c] = 'X';
-        for (s = 0; s < shipCount; s++) {
-            for (k = 0; k < targetShips[s].length; k++) {
+
+        for (int s = 0; s < shipCount; s++) {
+            for (int k = 0; k < targetShips[s].length; k++) {
                 int sr = targetShips[s].isHorizontal ? targetShips[s].row : targetShips[s].row + k;
                 int sc = targetShips[s].isHorizontal ? targetShips[s].col + k : targetShips[s].col;
                 if (sr == r && sc == c) {
@@ -105,17 +106,13 @@ int processShot(int r, int c, char targetFleet[SIZE][SIZE], char shooterTracking
         }
         return 1;
     } else {
-        if (targetFleet[r][c] == '. ') {
-            targetFleet[r][c] = '*';
-        }
-        shooterTracking[r][c] = '*';
+        targetFleet[r][c] = '*';
         return 0;
     }
 }
 
-int allShipsSunk(const Ship ships[], int shipCount) {
-    int s;
-    for (s = 0; s < shipCount; s++) {
+static int allShipsSunk(const Ship *ships, int shipCount) {
+    for (int s = 0; s < shipCount; s++) {
         if (ships[s].hits < ships[s].length) {
             return 0;
         }
@@ -123,11 +120,10 @@ int allShipsSunk(const Ship ships[], int shipCount) {
     return 1;
 }
 
-/* Подсчет попаданий по 2-му игроку */
-int countHitsOnBoard(const char board[SIZE][SIZE]) {
-    int i, j, hits = 0;
-    for (i = 0; i < SIZE; i++) {
-        for (j = 0; j < SIZE; j++) {
+static int countHitsOnBoard(const char board[SIZE][SIZE]) {
+    int hits = 0;
+    for (int i = 0; i < SIZE; i++) {
+        for (int j = 0; j < SIZE; j++) {
             if (board[i][j] == 'X') {
                 hits++;
             }
@@ -136,23 +132,24 @@ int countHitsOnBoard(const char board[SIZE][SIZE]) {
     return hits;
 }
 
-void clearInputBuffer(void) {
+static void clearInputBuffer(void) {
     int ch;
     while ((ch = getchar()) != '\n' && ch != EOF) {
     }
 }
 
-void renderScreen(const char p1Shots[SIZE][SIZE], const char p1Fleet[SIZE][SIZE], const char *status) {
+static void renderScreen(const char p1Shots[SIZE][SIZE],
+                         const char p1Fleet[SIZE][SIZE],
+                         const char *status) {
     system("cls");
     printf("Статус: %s\n", status);
-    printBoard(p1Shots, "Мины (Места где ты уже подорвал мину)");
-    printBoard(p1Fleet, "Субмарины (твои подлодки и места куда стрелял противник)");
+    printBoard(p1Shots, "Мины (Места, где ты уже подорвал мину):");
+    printBoard(p1Fleet, "Субмарины (твои подлодки и места, куда стрелял противник):");
 }
 
-/* Ход 1-го игрока с ручным вводом результата попадания */
-void takeManualShotP1(char shooterTracking[SIZE][SIZE], char statusOut[256]) {
+static void takeManualShotP1(char shooterTracking[SIZE][SIZE], char *statusOut) {
     int rInput = 0;
-    char colStr[8];
+    char *colStr = (char *)calloc(16, sizeof(char));
     int r, c, res;
 
     while (1) {
@@ -160,115 +157,119 @@ void takeManualShotP1(char shooterTracking[SIZE][SIZE], char statusOut[256]) {
         fflush(stdout);
         if (scanf("%d %7s", &rInput, colStr) != 2) {
             clearInputBuffer();
-            printf("Введи от 1 до 10 ярдов по вертикали и от А до И по горизонтали, например 3 А. Давай ещё раз..\n");
+            printf("Введи от 1 до 10 ярдов по вертикали и от А до И по горизонтали, например: 3 А. Давай ещё раз.\n");
             continue;
         }
         clearInputBuffer();
 
         r = rInput - 1;
         c = getColIndex(colStr);
-
         if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) {
-            printf("Ты пытаешься подорвать мину за пределами моря.....\n");
+            printf("Ты пытаешься подорвать мину за пределами моря!\n");
             continue;
         }
-
         if (shooterTracking[r][c] != '.') {
-            printf("Мина на (%d, %s) уже взорвана, давай другую!\n", rInput, COLS_UPPER[c]);
+            printf("Мина на %d %s уже взорвана, давай другую!\n", rInput, COLS_UPPER[c]);
             continue;
         }
-
-        /* Ручной выбор результата попадания */
-        while (1) {
-            printf("Ты подорвал подлодку второго юнги? в (%d, %s)? (0 - мимо, 1 - ранил, 2 - потопил): ", rInput, COLS_UPPER[c]);
-            fflush(stdout);
-            if (scanf("%d", &res) == 1 && (res == 0 || res == 1 || res == 2)) {
-                clearInputBuffer();
-                break;
-            }
-            clearInputBuffer();
-            printf("Чего..?\n");
-        }
-
-        if (res == 2) {
-            shooterTracking[r][c] = 'X';
-            snprintf(statusOut, 256, "Юнга 1 взорвал мину в (%d, %s): Есть пробитие (потопил)!", rInput, COLS_UPPER[c]);
-        } else if (res == 1) {
-            shooterTracking[r][c] = 'X';
-            snprintf(statusOut, 256, "Юнга 1 взорвал мину в (%d, %s): Не пробил, но поцарапал (ранил)!", rInput, COLS_UPPER[c]);
-        } else {
-            shooterTracking[r][c] = '*';
-            snprintf(statusOut, 256, "Юнга 1 взорвал мину в (%d, %s): Пустышка (мимо).", rInput, COLS_UPPER[c]);
-        }
-        return;
+        break;
     }
+
+    while (1) {
+        printf("Ты подорвал подлодку второго юнги в %d %s? (0 - мимо, 1 - ранил, 2 - потопил): ", rInput, COLS_UPPER[c]);
+        fflush(stdout);
+        if (scanf("%d", &res) == 1 && (res == 0 || res == 1 || res == 2)) {
+            clearInputBuffer();
+            break;
+        }
+        clearInputBuffer();
+        printf("Чего?\n");
+    }
+
+    if (res == 2) {
+        shooterTracking[r][c] = 'X';
+        snprintf(statusOut, 256, "Юнга 1 взорвал мину в %d %s. Есть пробитие (потопил)!", rInput, COLS_UPPER[c]);
+    } else if (res == 1) {
+        shooterTracking[r][c] = 'X';
+        snprintf(statusOut, 256, "Юнга 1 взорвал мину в %d %s. Не пробил, но поцарапал (ранил)!", rInput, COLS_UPPER[c]);
+    } else {
+        shooterTracking[r][c] = '*';
+        snprintf(statusOut, 256, "Юнга 1 взорвал мину в %d %s. Пустышка (мимо)!", rInput, COLS_UPPER[c]);
+    }
+    free(colStr);
 }
 
-/* Ход 2-го игрока (автоматически проверяет попадание по флоту 1-го игрока) */
-void takeAutoShotP2(
-    char targetFleet[SIZE][SIZE],
-    char shooterTracking[SIZE][SIZE],
-    Ship targetShips[],
-    int shipCount,
-    char statusOut[256]
-) {
+static void takeAutoShotP2(char targetFleet[SIZE][SIZE],
+                           Ship *targetShips, int shipCount,
+                           char *statusOut) {
     int rInput = 0;
-    char colStr[8];
+    char *colStr = (char *)calloc(16, sizeof(char));
     int r, c, res;
 
     while (1) {
-        printf("\nВторой, взрывай уже с 1 до 10 и с А до И! ");
+        printf("\nВторой, взрывай уже с 1 до 10 и с А до И: ");
         fflush(stdout);
         if (scanf("%d %7s", &rInput, colStr) != 2) {
             clearInputBuffer();
-            printf("Введи от 1 до 10 ярдов по вертикали и от А до И по горизонтали например 3 А. Давай ещё раз..\n");
+            printf("Введи от 1 до 10 ярдов по вертикали и от А до И по горизонтали, например: 3 А. Давай ещё раз.\n");
             continue;
         }
         clearInputBuffer();
 
         r = rInput - 1;
         c = getColIndex(colStr);
-
         if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) {
-            printf("Ты пытаешься подорвать мину за пределами моря.....\n");
+            printf("Ты пытаешься подорвать мину за пределами моря!\n");
             continue;
         }
-
-        if (shooterTracking[r][c] != '.') {
-            printf("Мина на (%d, %s) уже взорвана, давай другую!\n", rInput, COLS_UPPER[c]);
+        if (targetFleet[r][c] == 'X' || targetFleet[r][c] == '*') {
+            printf("Мина на %d %s уже взорвана, давай другую!\n", rInput, COLS_UPPER[c]);
             continue;
         }
-
-        res = processShot(r, c, targetFleet, shooterTracking, targetShips, shipCount);
-        if (res == 2) {
-            snprintf(statusOut, 256, "Юнга 2 взорвал мину в (%d, %s): Есть пробитие!", rInput, COLS_UPPER[c]);
-        } else if (res == 1) {
-            snprintf(statusOut, 256, "Юнга 2 взорвал мину в (%d, %s): Не пробил, но поцарапал!", rInput, COLS_UPPER[c]);
-        } else {
-            snprintf(statusOut, 256, "Юнга 2 взорвал мину в (%d, %s): Пустышка.", rInput, COLS_UPPER[c]);
-        }
-        return;
+        break;
     }
+
+    res = processShot(r, c, targetFleet, targetShips, shipCount);
+    if (res == 2) {
+        snprintf(statusOut, 256, "Юнга 2 взорвал мину в %d %s. Есть пробитие!", rInput, COLS_UPPER[c]);
+    } else if (res == 1) {
+        snprintf(statusOut, 256, "Юнга 2 взорвал мину в %d %s. Не пробил, но поцарапал!", rInput, COLS_UPPER[c]);
+    } else {
+        snprintf(statusOut, 256, "Юнга 2 взорвал мину в %d %s. Пустышка!", rInput, COLS_UPPER[c]);
+    }
+    free(colStr);
 }
 
 int main(void) {
     char p1Fleet[SIZE][SIZE];
     char p1Shots[SIZE][SIZE];
-    char p2Shots[SIZE][SIZE];
-    Ship p1Ships[10] = {
-        {4, 0, 0, 0, 0},
-        {3, 0, 2, 1, 0},
-        {3, 2, 4, 0, 0},
-        {2, 6, 1, 1, 0},
-        {2, 0, 7, 1, 0},
-        {2, 3, 8, 0, 0},
-        {1, 8, 8, 1, 0},
-        {1, 9, 0, 1, 0},
-        {1, 9, 4, 1, 0},
-        {1, 6, 6, 1, 0}
-    };
+
     int p1ShipCount = 10;
-    char status[256] = "Субмарины и мины расставлены.";
+    /* Твои точные координаты из первого сообщения: length, row, col, isHorizontal */
+    int rawShips[40] = {
+        4, 0, 0, 0,
+        3, 0, 2, 1,
+        3, 2, 4, 0,
+        2, 6, 1, 1,
+        2, 0, 7, 1,
+        2, 3, 8, 0,
+        1, 8, 8, 1,
+        1, 9, 0, 1,
+        1, 9, 4, 1,
+        1, 6, 6, 1
+    };
+
+    Ship *p1Ships = (Ship *)calloc(p1ShipCount, sizeof(Ship));
+    for (int i = 0; i < p1ShipCount; i++) {
+        p1Ships[i].length = rawShips[i * 4 + 0];
+        p1Ships[i].row = rawShips[i * 4 + 1];
+        p1Ships[i].col = rawShips[i * 4 + 2];
+        p1Ships[i].isHorizontal = rawShips[i * 4 + 3];
+        p1Ships[i].hits = 0;
+    }
+
+    char *status = (char *)calloc(256, sizeof(char));
+    strcpy(status, "Субмарины и мины расставлены.");
     int currentPlayer = 0;
 
     SetConsoleOutputCP(65001);
@@ -276,37 +277,23 @@ int main(void) {
 
     initBoard(p1Fleet, '.');
     initBoard(p1Shots, '.');
-    initBoard(p2Shots, '.');
     placeShips(p1Fleet, p1Ships, p1ShipCount);
 
     while (1) {
         renderScreen(p1Shots, p1Fleet, status);
 
-        /* Проверка победы 1-го игрока (по количеству отмеченных попаданий) */
         if (countHitsOnBoard(p1Shots) >= TOTAL_SHIP_CELLS) {
-            printf("\nВсе субмарины второго Юнги потоплены! Победа первого!\n\n"
-                   "  Юнга 1  \n"
-                   "+--------+    Юнга 2  \n"
-                   "| 1место |  +--------+\n"
-                   "|        |  | 2место |\n"
-                   "+--------+  +--------+\n");
+            printf("\nВсе субмарины второго Юнги потоплены! Победа первого!\n\nЮнга 1 - 1 место\nЮнга 2 - 2 место\n\n");
             break;
         }
 
-        /* Проверка победы 2-го игрока */
         if (allShipsSunk(p1Ships, p1ShipCount)) {
-            printf("\nВсе субмарины первого Юнги потоплены! Победа второго!\n\n"
-                   "  Юнга 2  \n"
-                   "+--------+    Юнга 1  \n"
-                   "| 1место |  +--------+\n"
-                   "|        |  | 2место |\n"
-                   "+--------+  +--------+\n");
+            printf("\nВсе субмарины первого Юнги потоплены! Победа второго!\n\nЮнга 2 - 1 место\nЮнга 1 - 2 место\n\n");
             break;
         }
 
-        /* Выбор, кто делает текущий ход */
         while (1) {
-            printf("\nКто сейчас подрывает? (1 - Первый Юнга, 2 - Второй Юнга): ");
+            printf("\nКто сейчас подрывает? 1 - Первый Юнга, 2 - Второй Юнга: ");
             fflush(stdout);
             if (scanf("%d", &currentPlayer) == 1 && (currentPlayer == 1 || currentPlayer == 2)) {
                 clearInputBuffer();
@@ -315,12 +302,15 @@ int main(void) {
             clearInputBuffer();
             printf("Запиши 1 или 2!\n");
         }
-        if (currentPlayer == 1) {
-takeManualShotP1(p1Shots, status);
-} else {
-takeAutoShotP2(p1Fleet, p2Shots, p1Ships, p1ShipCount, status);
-}
-}
-return 0;
-}
 
+        if (currentPlayer == 1) {
+            takeManualShotP1(p1Shots, status);
+        } else {
+            takeAutoShotP2(p1Fleet, p1Ships, p1ShipCount, status);
+        }
+    }
+
+    free(p1Ships);
+    free(status);
+    return 0;
+}
