@@ -6,8 +6,8 @@
 #define SIZE 10
 #define TOTAL_SHIP_CELLS 20
 
-static const char *COLS_UPPER[SIZE] = {"А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "И"};
-static const char *COLS_LOWER[SIZE] = {"а", "б", "в", "г", "д", "е", "ё", "ж", "з", "и"};
+static const char *COLS_UPPER[SIZE] = {"А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "К"};
+static const char *COLS_LOWER[SIZE] = {"а", "б", "в", "г", "д", "е", "ж", "з", "и", "к"};
 
 typedef struct {
     int length;
@@ -183,7 +183,7 @@ static void takeManualShotP1(char shooterTracking[SIZE][SIZE], char *statusOut) 
             break;
         }
         clearInputBuffer();
-        printf("Чего?\n");
+        printf("Кого ты пишешь????\n");
     }
 
     if (res == 2) {
@@ -247,7 +247,7 @@ int main(void) {
     int p1ShipCount = 10;
     /* Твои точные координаты из первого сообщения: length, row, col, isHorizontal */
     int rawShips[40] = {
-        4, 0, 0, 0,
+        4, 1, 0, 0,
         3, 0, 2, 1,
         3, 2, 4, 0,
         2, 6, 1, 1,
@@ -313,4 +313,4 @@ int main(void) {
     free(p1Ships);
     free(status);
     return 0;
-}
+} 
